@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: retailpulse-olist-analytics
+    runtime: static
+    buildCommand: python -m compileall -q scripts tests && python scripts/verify_summary.py
+    staticPublishPath: web
+    autoDeployTrigger: commit
