@@ -46,7 +46,7 @@ function emptyChart(svg,label) {
 }
 function renderBars(svg,rows){
   if(!rows.length || rows.every(x=>!x.orders)){emptyChart(svg,'No orders in this selection');return;}
-  svg.innerHTML='';const w=620,h=315,m={l:60,r:20,t:23,b:52};svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML='';const w=Math.max(300,Math.round(svg.getBoundingClientRect().width)||620),h=Math.max(240,Math.round(svg.getBoundingClientRect().height)||315),m={l:w<430?46:60,r:14,t:22,b:50};svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   const max=Math.max(1,Math.max(...rows.map(r=>r.orders)))*1.12;
   const {iw,ih}=axis(svg,max,w,h,m,false);
   const band=iw/rows.length,barWidth=Math.min(42,Math.max(4,band*.62));
@@ -55,13 +55,13 @@ function renderBars(svg,rows){
     const height=val/max*ih;
     const rect=svgNode('rect',{x:x-barWidth/2,y:m.t+ih-height,width:barWidth,height:Math.max(0,height),rx:Math.min(5,barWidth/4),class:'plot-bar'});
     rect.appendChild(svgNode('title',{},`${titleMonth(r.month)}: ${fnum(val)} orders`));svg.appendChild(rect);
-    const interval=Math.max(1,Math.ceil(rows.length/7));
+    const interval=Math.max(1,Math.ceil(rows.length/(w<430?5:7)));
     if(i%interval===0||i===rows.length-1){svg.appendChild(svgNode('text',{x,y:h-19,'text-anchor':'middle'},r.month.slice(2).replace('-','/')));}
   });
 }
 function renderLine(svg,rows){
   if(!rows.length || rows.every(x=>x.late_rate_pct==null)){emptyChart(svg,'No eligible delivered orders for this selection');return;}
-  svg.innerHTML='';const w=620,h=315,m={l:61,r:21,t:23,b:52};svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML='';const w=Math.max(300,Math.round(svg.getBoundingClientRect().width)||620),h=Math.max(240,Math.round(svg.getBoundingClientRect().height)||315),m={l:w<430?46:61,r:14,t:22,b:50};svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   const values=rows.filter(x=>x.late_rate_pct!==null).map(r=>r.late_rate_pct);
   const max=Math.min(100,Math.max(5,Math.ceil(Math.max(...values)*1.15/5)*5));const {iw,ih}=axis(svg,max,w,h,m,true);
   const xAt=i=>m.l+(rows.length===1?iw/2:i*iw/(rows.length-1));
@@ -78,7 +78,7 @@ function renderLine(svg,rows){
     const c=svgNode('circle',{cx:x,cy:y,r:rows.length===1?7:4,class:'plot-point'});
     c.appendChild(svgNode('title',{},`${titleMonth(r.month)}: ${percent(r.late_rate_pct)} late • ${fnum(r.late)} / ${fnum(r.eligible_deliveries)} eligible`));svg.appendChild(c);
   });
-  const interval=Math.max(1,Math.ceil(rows.length/7));
+  const interval=Math.max(1,Math.ceil(rows.length/(w<430?5:7)));
   rows.forEach((r,i)=>{if(i%interval===0||i===rows.length-1)svg.appendChild(svgNode('text',{x:xAt(i),y:h-19,'text-anchor':'middle'},r.month.slice(2).replace('-','/')));});
 }
 function monthSeries(month,state){
@@ -140,10 +140,11 @@ function chooseFocus(month,state){
 function renderInvestigation(month,state){
  const focus=chooseFocus(month,state), scope=state==='all'?'All states':state;
  $('caseScope').textContent=scope;
+ $('heroEyebrow').textContent=month==='all'?'FEATURED INVESTIGATION':'SELECTED PURCHASE COHORT';
  $('caseLabel').textContent=month==='all'?'Highest observed qualifying cohort':'Selected purchase cohort';
- if(!focus){for(const id of ['caseMonth','caseRate','caseLate'])$(id).textContent='N/A';$('caseComparison').textContent='No eligible deliveries for comparison.';$('caseStates').textContent='Not enough data in this selection.';return;}
+ if(!focus){for(const id of ['caseMonth','caseRate','caseLate','heroMonth','heroRate'])$(id).textContent='N/A';$('heroDetail').textContent='No eligible deliveries for this selection.';$('caseComparison').textContent='No eligible deliveries for comparison.';$('caseStates').textContent='Not enough data in this selection.';return;}
  const rows=monthSeries('all',state),index=rows.findIndex(r=>r.month===focus),r=rows[index];
- $('caseMonth').textContent=titleMonth(focus);$('caseRate').textContent=percent(r.late_rate_pct);$('caseLate').textContent=fnum(r.late);$('caseEligible').textContent=`of ${fnum(r.eligible_deliveries)} eligible deliveries`;
+ $('caseMonth').textContent=titleMonth(focus);$('caseRate').textContent=percent(r.late_rate_pct);$('caseLate').textContent=fnum(r.late);$('heroMonth').textContent=titleMonth(focus)+(state==='all'?'':' · '+state);$('heroRate').textContent=percent(r.late_rate_pct);$('heroDetail').textContent=`${fnum(r.late)} of ${fnum(r.eligible_deliveries)} eligible deliveries arrived late in this purchase cohort.`;$('caseEligible').textContent=`of ${fnum(r.eligible_deliveries)} eligible deliveries`;
  $('caseRateNote').textContent=r.eligible_deliveries<50?'Small cohort — interpret carefully':'Delivered orders with valid ETA';
  const prior=rows[index-1],next=rows[index+1];
  const part=v=>v?`${titleMonth(v.month)}: ${percent(v.late_rate_pct)} (n=${fnum(v.eligible_deliveries)})`:'outside data range';
@@ -199,6 +200,7 @@ async function boot(){
   $('reset').addEventListener('click',()=>{$('month').value='all';$('state').value='all';$('ranking').value='volume';showAll=false;render();});
   $('showMore').addEventListener('click',()=>{showAll=!showAll;render();});
   $('export').addEventListener('click',exportCSV);
+  let resizeHandle;window.addEventListener('resize',()=>{clearTimeout(resizeHandle);resizeHandle=setTimeout(render,120);});
   $('period').textContent=`${source.period.first} through ${source.period.last}`;
   render();
  }catch(error){console.error('RetailPulse initialization error:',error);$('errorBanner').hidden=false;$('errorBanner').textContent=`Dashboard data could not be loaded: ${error.message}. Please check that summary.json is present alongside index.html.`;$('scope').textContent='Data unavailable';}
