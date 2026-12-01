@@ -1,6 +1,6 @@
 # RetailPulse | E-commerce Operations Analytics
 
-**Project start: December 2026** • Python / SQL / Excel reporting / responsive web dashboard
+**Project implemented: December 2026** • Python / SQL / Excel reporting / responsive web dashboard
 
 This project analyzes a **real, anonymized, historical** public dataset: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) on Kaggle. It covers approximately 100k Brazilian marketplace orders from 2016–2018. No fabricated 2026 transactions or production KPI claims.
 
@@ -34,9 +34,17 @@ The dashboard compares **absolute delay volumes** (where to focus operational re
 - **Calendar:** Month of purchase, *not* delivery month. Aggregates represent historical 2016–2018 data.
 - **Data quality:** Tracks duplicate order IDs, malformed purchase dates, orphan order-item rows, and review coverage.
 
-## Deployment
+## Live demo and GitHub Pages deployment
 
-Publish the `web/` directory to any static hosting provider **after running the build** (which generates `summary.json` from real Kaggle data). For Render Static Site use `publishPath=web` and include generated `summary.json` in the repo, or set up a build command that downloads the Kaggle files in a secure environment. Do not publish a blank/demo page as a live data demo.
+**Official dashboard:** https://nagoor06.github.io/retailpulse/
+
+**Source:** https://github.com/Nagoor06/nagoor06.github.io/tree/main/retailpulse
+
+Published directly through GitHub Pages on the user's `nagoor06.github.io` repository with `.github/workflows/pages.yml`. The static dashboard files (`index.html`, `styles.css`, `app.js`, `summary.json`) are under `retailpulse/`. The live URL and month/state filters were verified through a public browser on December 1, 2026. This project does not use RawGitHack.
+
+To run locally, serve `web/` with `python -m http.server 8000 -d web` and open http://localhost:8000. For an offline version, run `python scripts/make_offline.py` and open `web/offline-demo.html`. Both use grouped aggregates, not raw individual customer records.
+
+The dashboard supports month/state filters, weighted delivery-rate and cancellation-rate calculations, interactive charts, state rankings by delay volume or rate, dynamic anomaly comparisons with adjacent months, CSV exports, and a responsive layout. Missing-denominator rates display as N/A rather than 0%.
 
 ## Dataset attribution
 
@@ -50,14 +58,16 @@ After the original Kaggle data is processed, run `python scripts/export_excel.py
 
 Run `pip install kagglehub` followed by `python scripts/fetch_kaggle.py` to download the original public dataset via KaggleHub. Some Kaggle environments may require an authenticated Kaggle account or secrets; never commit credentials. Then run `python scripts/build.py`. The included `render.yaml` describes a static deploy that runs both steps at build time. **Deployment itself is not confirmed until the host reports a successful build and serves the generated dashboard.**
 
-## Verified public preview (1 Dec 2026)
+## Verified results (December 1, 2026)
 
-**Interactive dashboard:** https://raw.githack.com/Nagoor06/nagoor06.github.io/main/retailpulse/index.html
+- 99,441 unique orders; 625 canceled (0.63%).
+- 7,827 late deliveries among 96,476 eligible delivered orders (8.11%).
+- R$15,843,553.24 product-plus-freight order value proxy (not net revenue).
+- 98,673 reviewed orders; the web dashboard calculates reviewed-order-weighted average ratings.
+- March 2018: 1,496 late deliveries / 7,003 eligible delivered orders (21.36%). Rio de Janeiro within the same cohort: 319 / 864 (36.92%).
 
-The dashboard HTML was published as a new path in the existing public `Nagoor06/nagoor06.github.io` repository. The RawGitHack-hosted preview was independently opened and confirmed to show 99,441 orders, the charts, regional filters and March 2018 RCA. This is a public CDN preview, **not a verified deployment through GitHub Pages or Render**. GitHub Pages on that repository returned 404 when checked, so don't use the shorter `nagoor06.github.io/retailpulse/` URL yet.
+These figures come from the original nine Kaggle CSVs supplied for this analysis. The public website publishes only grouped historical aggregates; raw customer-level CSVs are omitted. Results are descriptive and do not establish the cause of delivery delays.
 
-To run offline, open `web/offline-demo.html` in a browser; it embeds only grouped historical aggregates. For a custom-domain production deployment, activate GitHub Pages or confirm your Render workspace and deploy the `web` directory with a static build.
+### Source verification
 
-**Verified dataset figures:** 99,441 unique orders, 7,827 late deliveries among 96,476 ETA-eligible delivered orders (8.11%), 625 canceled orders, and R$15,843,553.24 gross product-plus-freight order-value proxy. The March 2018 cohort had 1,496 late deliveries among 7,003 delivered orders (21.36%). These figures are derived from the user's original nine Kaggle CSVs, not estimates or live business KPIs.
-
-Run `python scripts/verify_build.py` after `python scripts/build.py` to reconcile source totals. The workbook is generated with `python scripts/export_excel.py` (requires `artifact_tool`).
+Run `python scripts/build.py` to regenerate the published aggregates and SQLite fact table from original CSVs; then run `python scripts/verify_summary.py`, `python -m unittest discover -s tests -v`, and `python scripts/export_excel.py` for the Excel stakeholder workbook. The JavaScript syntax can be checked with `node --check web/app.js`. The GitHub Pages workflow validates the 99,441-order total before deployment.
