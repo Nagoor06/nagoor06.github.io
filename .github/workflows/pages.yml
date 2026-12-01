@@ -1,0 +1,55 @@
+name: Publish RetailPulse on GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'retailpulse/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Validate and deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check retailpulse/app.js
+      - name: Verify published Olist figures and assets
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('retailpulse')
+          data=json.loads((root/'summary.json').read_text())
+          assert sum(row['orders'] for row in data['segments'])==data['quality']['valid_orders']==99441
+          assert (root/'index.html').is_file()
+          assert (root/'styles.css').is_file()
+          assert (root/'app.js').is_file()
+          print('Reconciled',data['quality']['valid_orders'],'orders and checked dashboard assets')
+          PY
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload GitHub Pages website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
