@@ -1,4 +1,4 @@
-name: Publish RetailPulse on GitHub Pages
+name: Publish website on GitHub Pages
 
 on:
   push:
@@ -22,6 +22,8 @@ jobs:
   publish:
     name: Validate and deploy
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -50,7 +52,10 @@ jobs:
       - name: Upload GitHub Pages website
         uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: .
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
