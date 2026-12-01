@@ -185,9 +185,13 @@ function exportCSV(){
 }
 async function boot(){
  try{
-  const response=await fetch('./summary.json',{cache:'no-cache'});
-  if(!response.ok)throw Error(`summary.json returned HTTP ${response.status}`);
-  source=await response.json();
+  const embedded=$('embedded-data');
+  if(embedded){source=JSON.parse(embedded.textContent);}
+  else{
+    const response=await fetch('./summary.json',{cache:'no-cache'});
+    if(!response.ok)throw Error(`summary.json returned HTTP ${response.status}`);
+    source=await response.json();
+  }
   if(!Array.isArray(source.segments)||!Array.isArray(source.monthly)||!Array.isArray(source.states))throw Error('Data summary missing required aggregations');
   allRows=source.segments;
   // Check the displayed grand total against the source's order-level reconciliation.
