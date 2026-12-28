@@ -6,6 +6,7 @@ on:
     paths:
       - 'commutecircle/**'
       - 'retailpulse/**'
+      - 'assets/Nagoor_Veeraboina_Resume.pdf'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
